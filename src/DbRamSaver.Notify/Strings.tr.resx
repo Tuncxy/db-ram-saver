@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>DB RAM Saver</value></data>
+  <data name="Status_Starting" xml:space="preserve"><value>{0} başlatılıyor…</value></data>
+  <data name="Status_StartingDetail" xml:space="preserve"><value>Veritabanı hazır olana kadar bağlanmayı denemeyin. Bu işlem 1–2 dakika sürebilir.</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>Hazır — artık bağlanabilirsiniz.</value></data>
+  <data name="Status_ReadyDetail" xml:space="preserve"><value>{0} çalışıyor.</value></data>
+  <data name="Status_Unverified" xml:space="preserve"><value>Hazır olduğu doğrulanamadı</value></data>
+  <data name="Status_UnverifiedDetail" xml:space="preserve"><value>Servis çalışıyor, bağlanmayı deneyebilirsiniz. Olmazsa biraz bekleyip tekrar deneyin ya da loglara bakın.</value></data>
+  <data name="Status_Error" xml:space="preserve"><value>{0} başlatılamadı</value></data>
+  <data name="Status_Elapsed" xml:space="preserve"><value>Geçen süre: {0}</value></data>
+  <data name="Status_AutoClose" xml:space="preserve"><value>Tamam ({0})</value></data>
+  <data name="Button_OK" xml:space="preserve"><value>Tamam</value></data>
+  <data name="Button_Retry" xml:space="preserve"><value>Tekrar dene</value></data>
+  <data name="Button_OpenLogs" xml:space="preserve"><value>Logları aç</value></data>
+  <data name="Progress_ServiceStarting" xml:space="preserve"><value>{0} başlatılıyor</value></data>
+  <data name="Progress_ServiceStarted" xml:space="preserve"><value>{0} başlatıldı</value></data>
+  <data name="Progress_ServiceStopping" xml:space="preserve"><value>{0} durduruluyor</value></data>
+  <data name="Progress_OptionalFailed" xml:space="preserve"><value>İsteğe bağlı {0} servisi başlatılamadı</value></data>
+  <data name="Progress_WaitingMssql" xml:space="preserve"><value>{0} örneğinin bağlantı kabul etmesi bekleniyor</value></data>
+  <data name="Progress_WaitingOracleOpen" xml:space="preserve"><value>{0} veritabanı açılıyor</value></data>
+  <data name="Progress_WaitingOracleListener" xml:space="preserve"><value>Veritabanı açıldı, listener bekleniyor</value></data>
+  <data name="Progress_OracleRegister" xml:space="preserve"><value>{0} listener'a kaydediliyor</value></data>
+</root>
