@@ -9,7 +9,7 @@ What it does:
 - 3 minutes after you close the app, the database is stopped again.
 - Runs as a single Windows service in the background. No tray icon, no settings screen.
 
-![Starting window](docs/screenshot.png)
+![Status window](docs/demo.gif)
 
 ## Install
 
