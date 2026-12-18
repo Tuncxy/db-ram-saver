@@ -180,9 +180,8 @@ namespace DbRamSaver.Core
     {
         [DataMember(Name = "id", Order = 0)] public string Id { get; set; }
         [DataMember(Name = "ownedServices", Order = 1)] public List<string> OwnedServices { get; set; }
-        [DataMember(Name = "hold", Order = 2)] public bool Hold { get; set; }
-        [DataMember(Name = "paused", Order = 3)] public bool Paused { get; set; }
-        [DataMember(Name = "stopRequested", Order = 4)] public bool StopRequested { get; set; }
+        [DataMember(Name = "paused", Order = 2)] public bool Paused { get; set; }
+        [DataMember(Name = "stopRequested", Order = 3)] public bool StopRequested { get; set; }
 
         public GroupPersistedState() { OwnedServices = new List<string>(); }
         [OnDeserialized] private void OnDeserialized(StreamingContext c) => OwnedServices = OwnedServices ?? new List<string>();

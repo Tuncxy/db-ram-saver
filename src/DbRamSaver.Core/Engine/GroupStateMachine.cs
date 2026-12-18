@@ -48,6 +48,7 @@ namespace DbRamSaver.Core
         private bool _stopPending;
         private bool _restartPending;
         private bool _hold;
+        private bool _manual;
 
         public GroupStateMachine(IClock clock, TimeSpan grace)
         {
@@ -159,8 +160,6 @@ namespace DbRamSaver.Core
             return restart ? BeginStart() : None;
         }
 
-        private bool _manual;
-
         public IReadOnlyList<Effect> StartNow()
         {
             switch (State)
@@ -168,7 +167,7 @@ namespace DbRamSaver.Core
                 case GroupState.Stopped:
                 case GroupState.Error:
                     var effects = BeginStart();
-                    _manual = true;
+                    _manual = Clients == 0;
                     return effects;
                 case GroupState.Stopping:
                     _restartPending = true;

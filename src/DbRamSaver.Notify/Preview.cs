@@ -33,7 +33,7 @@ namespace DbRamSaver.Notify
                 foreach (var language in new[] { "tr", "en" })
                 {
                     Texts.SetLanguage(language);
-                    foreach (var sample in Samples(language))
+                    foreach (var sample in Samples())
                     {
                         var name = $"{sample.Key}-{language}-{scale * 100:0}";
                         using (var form = new OffscreenForm(scale))
@@ -64,7 +64,7 @@ namespace DbRamSaver.Notify
             return problems == 0 ? 0 : 1;
         }
 
-        private static IEnumerable<KeyValuePair<string, GroupSnapshot>> Samples(string language)
+        private static IEnumerable<KeyValuePair<string, GroupSnapshot>> Samples()
         {
             GroupSnapshot Make(string state, bool verified = true, string progress = null, string error = null) =>
                 new GroupSnapshot { Id = "oracle", DisplayName = "Oracle Database", State = state, Verified = verified, Progress = progress, Error = error };

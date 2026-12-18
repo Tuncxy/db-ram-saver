@@ -1,13 +1,12 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using DbRamSaver.Core;
-using Command = DbRamSaver.Core.Command;
 
 namespace DbRamSaver.Notify
 {
@@ -129,8 +128,12 @@ namespace DbRamSaver.Notify
         {
             var dir = AppPaths.LogDir(AppPaths.DefaultDataDir);
             if (!Directory.Exists(dir)) dir = AppPaths.DefaultDataDir;
-            if (Directory.Exists(dir))
+            if (!Directory.Exists(dir)) return;
+            try
+            {
                 Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "\"" + dir + "\"");
+            }
+            catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException || ex is IOException) { }
         }
     }
 }

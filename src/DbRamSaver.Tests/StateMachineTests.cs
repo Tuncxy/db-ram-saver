@@ -162,6 +162,18 @@ namespace DbRamSaver.Tests
         }
 
         [Fact]
+        public void Retrying_from_error_with_a_client_enters_grace_if_client_closes_during_start()
+        {
+            _m.SetClients(1);
+            _m.StartFinished(false, false, true, "a");
+            _m.StartFinished(false, false, true, "b");
+            Is(_m.StartNow(), Effect.Start);
+            _m.SetClients(0);
+            _m.StartFinished(true, true, true, null);
+            Assert.Equal(GroupState.Grace, _m.State);
+        }
+
+        [Fact]
         public void Stop_is_retried_once_then_goes_to_error()
         {
             Stopping();

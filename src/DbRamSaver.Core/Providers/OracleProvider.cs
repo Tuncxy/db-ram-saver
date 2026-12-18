@@ -219,7 +219,8 @@ namespace DbRamSaver.Core
             foreach (var service in instance.Services.Where(ServiceNameRules.IsOracleListener))
             {
                 var prefix = "Oracle" + home.HomeName + "TNSListener";
-                var name = service.Length > prefix.Length ? service.Substring(prefix.Length) : "";
+                var name = service.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && service.Length > prefix.Length
+                    ? service.Substring(prefix.Length) : "";
                 try
                 {
                     output += _commands.Run(exe, ("status " + name).Trim(), null, Env(home, instance.Name), TimeSpan.FromSeconds(15)).Output + "\n";

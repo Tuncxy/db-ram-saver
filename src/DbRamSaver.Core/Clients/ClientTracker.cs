@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
@@ -101,7 +102,10 @@ namespace DbRamSaver.Core
                 using (p)
                 {
                     try { result.Add(new ProcessInfo { Pid = p.Id, SessionId = p.SessionId, Name = p.ProcessName + ".exe" }); }
-                    catch (InvalidOperationException) { /* exited while we were looking */ }
+                    catch (Exception ex) when (ex is InvalidOperationException || ex is Win32Exception || ex is NotSupportedException)
+                    {
+                        /* exited or inaccessible while we were looking */
+                    }
                 }
             return result;
         }

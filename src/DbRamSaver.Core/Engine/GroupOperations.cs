@@ -32,7 +32,6 @@ namespace DbRamSaver.Core
         private readonly IStateStore _state;
         private readonly IClock _clock;
         private readonly ILog _log;
-        private readonly Dictionary<string, DateTime> _startedAt = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
         public GroupOperations(IDatabaseProvider provider, IReadOnlyList<ManagedInstance> instances,
             IServiceManager services, IStateStore state, IClock clock, ILog log)
@@ -90,12 +89,12 @@ namespace DbRamSaver.Core
 
         public void ReleaseOwnership()
         {
-            _startedAt.Clear();
             _state.Update(s => s.Group(Id).OwnedServices.Clear());
         }
 
         public async Task<StartResult> StartAsync(IProgress<string> progress, CancellationToken ct)
         {
+            var startedAt = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
             foreach (var managed in _instances)
             {
                 var instance = DbInstance.FromConfig(managed);
@@ -107,7 +106,7 @@ namespace DbRamSaver.Core
                     if (_services.GetState(service) == ServiceRunState.Running) continue;
 
                     var optional = !managed.Services.Contains(service, StringComparer.OrdinalIgnoreCase);
-                    if (!_startedAt.ContainsKey(instance.Key)) _startedAt[instance.Key] = _clock.UtcNow;
+                    if (!startedAt.ContainsKey(instance.Key)) startedAt[instance.Key] = _clock.UtcNow;
 
                     // Ownership is recorded before the start so that a crash in between
                     // does not leave a running service that nobody will ever stop.
@@ -131,8 +130,8 @@ namespace DbRamSaver.Core
 
             var waits = _instances
                 .Select(DbInstance.FromConfig)
-                .Where(i => _startedAt.ContainsKey(i.Key))
-                .Select(i => _provider.WaitUntilReadyAsync(i, _startedAt[i.Key], progress, ct))
+                .Where(i => startedAt.ContainsKey(i.Key))
+                .Select(i => _provider.WaitUntilReadyAsync(i, startedAt[i.Key], progress, ct))
                 .ToArray();
             var results = await Task.WhenAll(waits).ConfigureAwait(false);
             foreach (var r in results)
@@ -201,7 +200,6 @@ namespace DbRamSaver.Core
                 }
             }
 
-            _startedAt.Clear();
             _state.Update(s => s.Group(Id).OwnedServices.Clear());
             result.Success = true;
             return result;

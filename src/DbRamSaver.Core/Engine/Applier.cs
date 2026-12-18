@@ -85,10 +85,7 @@ namespace DbRamSaver.Core
             {
                 // Services that are no longer managed get their original start type back.
                 foreach (var original in state.Originals.Where(o => !managed.Contains(o.Service)).ToList())
-                {
-                    RestoreOne(original);
-                    state.Originals.Remove(original);
-                }
+                    if (RestoreOne(original)) state.Originals.Remove(original);
                 // Originals are recorded once; a later apply must not record our own "Manual".
                 foreach (var service in managed)
                 {

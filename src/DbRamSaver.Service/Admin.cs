@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Principal;
-using System.ServiceProcess;
 using DbRamSaver.Core;
 
 namespace DbRamSaver.Service
@@ -110,7 +109,7 @@ namespace DbRamSaver.Service
             RequireAdministrator();
             var exe = Assembly.GetExecutingAssembly().Location;
             var binPath = "\"\\\"" + exe + "\\\"\"";
-            var exists = ServiceController.GetServices().Any(s => s.ServiceName == AppPaths.ServiceName);
+            var exists = new WindowsServiceManager().GetServiceNames().Any(s => string.Equals(s, AppPaths.ServiceName, StringComparison.OrdinalIgnoreCase));
             Sc((exists ? "config " : "create ") + AppPaths.ServiceName + " binPath= " + binPath + " start= auto obj= LocalSystem DisplayName= \"DB RAM Saver\"");
             Sc("description " + AppPaths.ServiceName + " \"Starts database services when a database client is opened and stops them when it is closed.\"");
             Sc("failure " + AppPaths.ServiceName + " reset= 86400 actions= restart/5000/restart/30000/\"\"/0");
@@ -120,8 +119,8 @@ namespace DbRamSaver.Service
         public static int UninstallService()
         {
             RequireAdministrator();
-            if (!ServiceController.GetServices().Any(s => s.ServiceName == AppPaths.ServiceName)) return 0;
             var manager = new WindowsServiceManager();
+            if (!manager.GetServiceNames().Any(s => string.Equals(s, AppPaths.ServiceName, StringComparison.OrdinalIgnoreCase))) return 0;
             manager.Stop(AppPaths.ServiceName, TimeSpan.FromSeconds(30));
             Sc("delete " + AppPaths.ServiceName);
             return 0;

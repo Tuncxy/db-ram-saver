@@ -211,10 +211,10 @@ namespace DbRamSaver.Core
             var stamp = Stamp();
             if (stamp != _configStamp && !_groups.Values.Any(g => g.Machine.Busy))
             {
-                _configStamp = stamp;
                 try
                 {
                     _config = ConfigStore.Load(_configPath);
+                    _configStamp = stamp;
                     _log.Info("Configuration reloaded.");
                     BuildGroups();
                     var fresh = CountClients();
@@ -222,7 +222,12 @@ namespace DbRamSaver.Core
                 }
                 catch (Exception ex) when (ex is InvalidDataException || ex is System.Runtime.Serialization.SerializationException)
                 {
+                    _configStamp = stamp;
                     _log.Error("The new configuration is invalid; keeping the previous one", ex);
+                }
+                catch (IOException ex)
+                {
+                    _log.Warn($"Could not read updated configuration (will retry): {ex.Message}");
                 }
             }
 

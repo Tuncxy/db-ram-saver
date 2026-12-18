@@ -66,12 +66,26 @@ namespace DbRamSaver.Service
         {
             var configPath = AppPaths.ConfigFile(AppPaths.DefaultDataDir);
             var exists = File.Exists(configPath);
+            Config config;
+            if (exists)
+            {
+                try { config = ConfigStore.Load(configPath); }
+                catch (Exception)
+                {
+                    config = new Config();
+                    exists = false;
+                }
+            }
+            else
+            {
+                config = new Config();
+            }
             var services = new WindowsServiceManager();
             var registry = new WindowsRegistry();
             var files = new WindowsFileSystem();
             var providers = Providers.Create(registry, services, files);
             var report = DetectionReport.Build(providers, services, registry,
-                new ClientInstallDetector(files), ConfigStore.Load(configPath), exists);
+                new ClientInstallDetector(files), config, exists);
 
             var ini = Option(args, "--ini");
             // UTF-16LE with BOM is what GetPrivateProfileString reads reliably.

@@ -175,6 +175,7 @@ namespace DbRamSaver.Core
             {
                 using (var key = Registry.LocalMachine.OpenSubKey(ServicesKey + name, writable: true))
                 {
+                    if (key == null) throw new InvalidOperationException($"Registry key for service '{name}' was not found.");
                     if (type == ServiceStartType.AutomaticDelayed) key.SetValue("DelayedAutostart", 1, RegistryValueKind.DWord);
                     else key.DeleteValue("DelayedAutostart", throwOnMissingValue: false);
                 }
@@ -189,8 +190,11 @@ namespace DbRamSaver.Core
                 if (status == ServiceControllerStatus.Running) return;
                 if (status == ServiceControllerStatus.StopPending)
                     sc.WaitForStatus(ServiceControllerStatus.Stopped, timeout);
+                else if (status == ServiceControllerStatus.PausePending)
+                    sc.WaitForStatus(ServiceControllerStatus.Paused, timeout);
                 sc.Refresh();
                 if (sc.Status == ServiceControllerStatus.Stopped) sc.Start();
+                else if (sc.Status == ServiceControllerStatus.Paused) sc.Continue();
                 WaitFor(sc, ServiceControllerStatus.Running, ServiceControllerStatus.Stopped, timeout);
             }
         }
@@ -204,6 +208,7 @@ namespace DbRamSaver.Core
                 if (status == ServiceControllerStatus.StartPending)
                     sc.WaitForStatus(ServiceControllerStatus.Running, timeout);
                 sc.Refresh();
+                if (sc.Status == ServiceControllerStatus.Stopped) return;
                 if (sc.Status != ServiceControllerStatus.StopPending) sc.Stop();
                 sc.WaitForStatus(ServiceControllerStatus.Stopped, timeout);
             }

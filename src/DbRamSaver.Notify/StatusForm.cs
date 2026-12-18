@@ -35,6 +35,7 @@ namespace DbRamSaver.Notify
         private readonly Button _retry;
         private readonly Button _logs;
         private readonly ToolTip _tips = new ToolTip();
+        private readonly Icon _icon;
         private readonly Timer _timer = new Timer { Interval = 50 };
         private readonly Stopwatch _watch = new Stopwatch();
         private readonly Stopwatch _pulse = Stopwatch.StartNew();
@@ -50,7 +51,9 @@ namespace DbRamSaver.Notify
             Text = Texts.Get("AppName");
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
-            MinimizeBox = false;
+            MinimizeBox = true;
+            _icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            if (_icon != null) Icon = _icon;
             StartPosition = FormStartPosition.Manual;
             var system = SystemFonts.MessageBoxFont;
             Font = new Font(system.FontFamily, system.SizeInPoints * extraScale, GraphicsUnit.Point);
@@ -228,6 +231,7 @@ namespace DbRamSaver.Notify
             {
                 _timer.Dispose();
                 _tips.Dispose();
+                _icon?.Dispose();
             }
             base.Dispose(disposing);
         }
