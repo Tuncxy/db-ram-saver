@@ -1,7 +1,7 @@
 ﻿; DB RAM Saver installer (Inno Setup 6). Build with ..\build.ps1
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 #define AppName "DB RAM Saver"
 #define Publisher "Tuncxy"
