@@ -32,8 +32,13 @@ RestartApplications=no
 SetupIconFile=assets\app.ico
 OutputDir=..\dist
 OutputBaseFilename=DbRamSaver-Setup-{#AppVersion}
-Compression=lzma2
-SolidCompression=yes
+Compression=none
+SolidCompression=no
+VersionInfoVersion={#AppVersion}.0
+VersionInfoCompany={#Publisher}
+VersionInfoDescription={#AppName} Setup
+VersionInfoProductName={#AppName}
+VersionInfoCopyright=Copyright (c) 2026 {#Publisher}
 WizardStyle=modern
 ShowLanguageDialog=yes
 DisableWelcomePage=no
@@ -61,13 +66,6 @@ tr.ApplyFailed=Veritabanı ayarları uygulanamadı. Log: %1. Tekrar denemek içi
 tr.ServiceFailed=DB RAM Saver servisi kaydedilemedi ya da başlatılamadı. Log: %1.
 tr.RestoreFailed=Bazı servis ayarları geri yüklenemedi. Orijinal değerlerin kaydı şurada bırakıldı: %1.
 
-[InstallDelete]
-; Left behind by versions that had a tray application.
-Type: files; Name: "{app}\DbRamSaver.Tray.exe"
-Type: files; Name: "{app}\DbRamSaver.Tray.exe.config"
-Type: files; Name: "{app}\tr\DbRamSaver.Tray.resources.dll"
-Type: files; Name: "{autoprograms}\{#AppName}.lnk"
-
 [Files]
 Source: "{#ServiceBin}\{#ServiceExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ServiceBin}\{#ServiceExe}.config"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
@@ -81,9 +79,6 @@ Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreve
 Type: dirifempty; Name: "{app}"
 
 [Code]
-const
-  RunKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Run';
-
 var
   DetectPage: TWizardPage;
   DetectList: TNewCheckListBox;
@@ -176,14 +171,10 @@ begin
 end;
 
 procedure StopOurProcesses;
-var
-  Taskkill: String;
 begin
   { All of these may legitimately fail (first install, nothing running). }
   RunHidden(ExpandConstant('{sys}\net.exe'), 'stop {#ServiceName}');
-  Taskkill := ExpandConstant('{sys}\taskkill.exe');
-  RunHidden(Taskkill, '/F /IM {#NotifyExe}');
-  RunHidden(Taskkill, '/F /IM DbRamSaver.Tray.exe');
+  RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#NotifyExe}');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -227,8 +218,6 @@ begin
   if (not RunHidden(Exe, 'install-service')) or
      (not RunHidden(ExpandConstant('{sys}\net.exe'), 'start {#ServiceName}')) then
     SuppressibleMsgBox(FmtMessage(CustomMessage('ServiceFailed'), [DataDir + '\logs']), mbError, MB_OK, IDOK);
-
-  RegDeleteValue(HKLM, RunKey, '{#ServiceName}');
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -245,7 +234,6 @@ begin
   end
   else if CurUninstallStep = usPostUninstall then
   begin
-    RegDeleteValue(HKLM, RunKey, '{#ServiceName}');
     { Windows registers this event source by itself the first time the service runs. }
     RegDeleteKeyIncludingSubkeys(HKLM, 'SYSTEM\CurrentControlSet\Services\EventLog\Application\{#ServiceName}');
     if RestoreOk then
