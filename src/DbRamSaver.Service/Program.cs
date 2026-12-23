@@ -14,6 +14,12 @@ namespace DbRamSaver.Service
 
   detect [--ini <path>]                 List databases and clients (read-only)
   status                                Show what the running service is doing (read-only)
+  start | stop | hold | unhold | pause | resume | takeover <mssql|oracle>
+                                        Control one database group of the running service:
+                                          start, stop      now, regardless of open clients
+                                          hold, unhold     keep it running until released
+                                          pause, resume    turn automatic start and stop off or on
+                                          takeover         manage a database that is running externally
   apply --config <path>                 Validate and apply a config file (administrator)
   apply --selection <path> [--stop-now] Apply choices from the installer (administrator)
   restore                               Restore original service start types (administrator)
@@ -36,6 +42,13 @@ namespace DbRamSaver.Service
                 {
                     case "detect": return Detect(args);
                     case "status": return Status(Option(args, "--pipe") ?? AppPaths.DefaultPipeName);
+                    case "start": return Control(args, Command.StartNow);
+                    case "stop": return Control(args, Command.StopNow);
+                    case "hold": return Control(args, Command.Hold);
+                    case "unhold": return Control(args, Command.Unhold);
+                    case "pause": return Control(args, Command.Pause);
+                    case "resume": return Control(args, Command.Resume);
+                    case "takeover": return Control(args, Command.TakeOver);
                     case "apply": return Admin.Apply(Option(args, "--config"), Option(args, "--selection"), Flag(args, "--stop-now"));
                     case "restore": return Admin.Restore();
                     case "install-service": return Admin.InstallService();
@@ -113,15 +126,58 @@ namespace DbRamSaver.Service
                 }
                 var groups = read.Result.Status.Groups;
                 if (groups.Count == 0) Console.WriteLine("No databases are managed.");
-                foreach (var g in groups)
+                foreach (var g in groups) Console.WriteLine(Describe(g));
+            }
+            return 0;
+        }
+
+        private static string Describe(GroupSnapshot g)
+        {
+            var line = $"{g.DisplayName}: {g.State}";
+            if (g.State == "Ready" && !g.Verified) line += " (readiness not verified)";
+            line += $", clients: {g.Clients}";
+            if (g.Paused) line += ", automation paused";
+            if (!string.IsNullOrEmpty(g.Error)) line += ", error: " + g.Error;
+            return line;
+        }
+
+        private static int Control(string[] args, string action)
+        {
+            var id = args.Length > 1 ? args[1].ToLowerInvariant() : null;
+            if (!ServiceNameRules.IsKnownProvider(id))
+            {
+                Console.Error.WriteLine(Usage);
+                return 2;
+            }
+
+            PipeClient client;
+            try { client = PipeClient.Connect(Option(args, "--pipe") ?? AppPaths.DefaultPipeName, TimeSpan.FromSeconds(2)); }
+            catch (System.TimeoutException)
+            {
+                Console.WriteLine("The DB RAM Saver service is not running.");
+                return 3;
+            }
+            using (client)
+            {
+                var read = client.ReadAsync();
+                if (!read.Wait(TimeSpan.FromSeconds(5)) || read.Result?.Status == null)
                 {
-                    var line = $"{g.DisplayName}: {g.State}";
-                    if (g.State == "Ready" && !g.Verified) line += " (readiness not verified)";
-                    line += $", clients: {g.Clients}";
-                    if (g.Paused) line += ", automation paused";
-                    if (!string.IsNullOrEmpty(g.Error)) line += ", error: " + g.Error;
-                    Console.WriteLine(line);
+                    Console.WriteLine("The service did not answer.");
+                    return 1;
                 }
+                var group = read.Result.Status.Groups.FirstOrDefault(g => g.Id == id);
+                if (group == null)
+                {
+                    Console.WriteLine($"'{id}' is not managed.");
+                    return 1;
+                }
+
+                client.Send(new Command { Action = action, Group = id });
+                // The service answers only if something changed; otherwise the state is still the first one.
+                read = client.ReadAsync();
+                if (read.Wait(TimeSpan.FromSeconds(2)))
+                    group = read.Result?.Status?.Groups.FirstOrDefault(g => g.Id == id) ?? group;
+                Console.WriteLine(Describe(group));
             }
             return 0;
         }

@@ -12,11 +12,19 @@ Logs: `C:\ProgramData\DbRamSaver\logs\`. Current state:
 - Is the application listed and enabled under `clients` in `config.json`?
 - If you stopped the database yourself while the application was open, it is not started again until you close and reopen the application.
 
+### I want to control a database by hand
+`DbRamSaver.Service.exe` accepts these commands, followed by `mssql` or `oracle`:
+
+- `start`, `stop`: start or stop it now. If started this way with no client open, it stays up until you stop it or a client has been opened and closed.
+- `hold`, `unhold`: keep it running until released or until Windows restarts
+- `pause`, `resume`: turn automatic start and stop off or on; a pause survives a restart
+- `takeover`: manage a database that is **Running externally**
+
 ### The database starts but no window appears
 The window is only shown while a database is starting; if it was already running there is nothing to show. Otherwise search the log for `no status window`: the line has the reason.
 
 ### The database never stops
-- State **Running externally**: it was not started by DB RAM Saver (for example it was already running when you installed, or Fast Startup brought it back). Stop it once in `services.msc`, or run the setup file again with the application closed (setup stops the selected databases), or restart the computer with *Restart*.
+- State **Running externally**: it was not started by DB RAM Saver (for example it was already running when you installed, or Fast Startup brought it back). Stop it once in `services.msc`, or run the setup file again with the application closed (setup stops the selected databases), or run `DbRamSaver.Service.exe takeover mssql` (or `oracle`), or restart the computer with *Restart*.
 - A client process may still be alive in the background. Check Task Manager for `Ssms.exe`, `sqldeveloper64W.exe` or a `javaw.exe` belonging to SQL Developer.
 - With several instances of one product, if one of them was already running externally the group is shown as external and the other instances are not started automatically. Stop them all once, then open the client again.
 

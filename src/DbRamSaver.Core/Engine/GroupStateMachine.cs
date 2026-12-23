@@ -49,6 +49,7 @@ namespace DbRamSaver.Core
         private bool _restartPending;
         private bool _hold;
         private bool _manual;
+        private bool _startFailed;
 
         public GroupStateMachine(IClock clock, TimeSpan grace)
         {
@@ -101,6 +102,9 @@ namespace DbRamSaver.Core
         {
             if (State == GroupState.Grace && !Paused && Clients == 0 && _clock.UtcNow >= GraceDeadline)
                 return BeginStop();
+            // A failed start can leave some of our services running (e.g. one instance of two).
+            if (State == GroupState.Error && !Paused && Clients == 0 && _clock.UtcNow >= GraceDeadline)
+                return BeginStop();
             return None;
         }
 
@@ -119,6 +123,7 @@ namespace DbRamSaver.Core
                 _hold = false;
                 Enter(GroupState.Error);
                 Error = error;
+                _startFailed = true;
                 return None;
             }
 
@@ -166,8 +171,10 @@ namespace DbRamSaver.Core
             {
                 case GroupState.Stopped:
                 case GroupState.Error:
+                    // Retrying a failed start is not a request to keep the database up without a client.
+                    var manual = State == GroupState.Stopped && Clients == 0;
                     var effects = BeginStart();
-                    _manual = Clients == 0;
+                    _manual = manual;
                     return effects;
                 case GroupState.Stopping:
                     _restartPending = true;
@@ -294,7 +301,13 @@ namespace DbRamSaver.Core
                     return new[] { Effect.ReleaseOwnership };
 
                 case GroupState.Error:
-                    if (o.OwnedRunning) return None;
+                    if (o.OwnedRunning)
+                    {
+                        // Only after a failed start: a failed stop would just fail again every few minutes.
+                        if (!_startFailed || Clients > 0 || Paused) GraceDeadline = null;
+                        else if (GraceDeadline == null) GraceDeadline = _clock.UtcNow + Grace;
+                        return None;
+                    }
                     if (o.AnyRunning)
                     {
                         Enter(GroupState.External);
@@ -382,6 +395,7 @@ namespace DbRamSaver.Core
             State = state;
             GraceDeadline = null;
             Error = null;
+            _startFailed = false;
         }
     }
 }

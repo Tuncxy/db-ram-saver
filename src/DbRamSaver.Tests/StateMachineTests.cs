@@ -173,6 +173,68 @@ namespace DbRamSaver.Tests
             Assert.Equal(GroupState.Grace, _m.State);
         }
 
+        private void StartFailedWithSomethingRunning()
+        {
+            _m.SetClients(1);
+            _m.StartFinished(false, false, true, "a");
+            _m.StartFinished(false, false, true, "b");
+        }
+
+        [Fact]
+        public void Services_left_running_by_a_failed_start_are_stopped_after_the_client_closes()
+        {
+            StartFailedWithSomethingRunning();
+            _clock.Advance(TimeSpan.FromHours(1));
+            Is(_m.Observe(Owned));
+            Is(_m.Tick());
+
+            _m.SetClients(0);
+            Is(_m.Observe(Owned));
+            Assert.Equal(GroupState.Error, _m.State);
+            Assert.Equal("b", _m.Error);
+            _clock.Advance(TimeSpan.FromSeconds(179));
+            Is(_m.Observe(Owned));
+            Is(_m.Tick());
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            Is(_m.Tick(), Effect.Stop);
+        }
+
+        [Fact]
+        public void Pausing_after_a_failed_start_cancels_the_pending_stop()
+        {
+            StartFailedWithSomethingRunning();
+            _m.SetClients(0);
+            _m.Observe(Owned);
+            _m.SetPaused(true);
+            _clock.Advance(TimeSpan.FromHours(1));
+            Is(_m.Tick());
+            _m.Observe(Owned);
+            _m.SetPaused(false);
+            Is(_m.Tick());
+        }
+
+        [Fact]
+        public void Failed_stop_is_not_repeated_forever()
+        {
+            Stopping();
+            _m.StopFinished(false, "x");
+            _m.StopFinished(false, "y");
+            Is(_m.Observe(Owned));
+            _clock.Advance(TimeSpan.FromHours(1));
+            Is(_m.Observe(Owned));
+            Is(_m.Tick());
+        }
+
+        [Fact]
+        public void Retrying_from_error_after_the_client_closed_enters_grace()
+        {
+            StartFailedWithSomethingRunning();
+            _m.SetClients(0);
+            Is(_m.StartNow(), Effect.Start);
+            _m.StartFinished(true, true, true, null);
+            Assert.Equal(GroupState.Grace, _m.State);
+        }
+
         [Fact]
         public void Stop_is_retried_once_then_goes_to_error()
         {

@@ -114,6 +114,7 @@ namespace DbRamSaver.Core
         private void Loop()
         {
             var initialized = false;
+            string lastError = null;
             while (!_cts.IsCancellationRequested)
             {
                 try
@@ -132,11 +133,15 @@ namespace DbRamSaver.Core
 
                     foreach (var g in _groups.Values) Execute(g, g.Machine.Tick());
                     Publish();
+                    lastError = null;
                 }
                 catch (OperationCanceledException) { return; }
                 catch (Exception ex)
                 {
-                    _log.Error("Coordinator loop error", ex);
+                    // Retried every 2 seconds, so a lasting problem (e.g. an invalid config.json) is logged once.
+                    var error = ex.GetType().Name + ": " + ex.Message;
+                    if (error != lastError) _log.Error("Coordinator loop error; retrying until it is resolved", ex);
+                    lastError = error;
                     _cts.Token.WaitHandle.WaitOne(2000);
                 }
             }

@@ -178,6 +178,37 @@ namespace DbRamSaver.Tests
             }
         }
 
+        [Fact]
+        public void An_invalid_config_at_startup_is_logged_once()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "dbrs-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                File.WriteAllText(AppPaths.ConfigFile(dir), "{ \"graceMinutes\": 999 }");
+                var log = new CountingLog();
+                using (var coordinator = new Coordinator(dir, new IDatabaseProvider[0], new FakeServiceManager(), new MemoryStateStore(),
+                           new Source(), new SystemClock(), log))
+                {
+                    coordinator.Start();
+                    Thread.Sleep(5000); // two retries
+                }
+                Assert.Equal(1, log.Errors);
+            }
+            finally
+            {
+                Directory.Delete(dir, true);
+            }
+        }
+
+        private sealed class CountingLog : ILog
+        {
+            public int Errors;
+            public void Info(string message) { }
+            public void Warn(string message) { }
+            public void Error(string message, Exception ex = null) => Interlocked.Increment(ref Errors);
+        }
+
         private sealed class Source : IProcessSource
         {
             private readonly ProcessInfo[] _processes;
